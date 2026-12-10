@@ -96,8 +96,11 @@ class ChessClock(
 
     private fun consumeElapsedLocked(): Long {
         val side = active ?: return 0L
-        val elapsed = elapsedMillis(nowNanos() - lastStartedAt)
-        lastStartedAt = nowNanos()
+        // Read the monotonic source exactly once. Taking a second reading to
+        // reset the baseline would drop the time between the two samples.
+        val now = nowNanos()
+        val elapsed = elapsedMillis(now - lastStartedAt)
+        lastStartedAt = now
         if (side == ClockSide.WHITE) whiteRemaining = (whiteRemaining - elapsed).coerceAtLeast(0)
         else blackRemaining = (blackRemaining - elapsed).coerceAtLeast(0)
         if ((if (side == ClockSide.WHITE) whiteRemaining else blackRemaining) == 0L) flagLocked(side)
