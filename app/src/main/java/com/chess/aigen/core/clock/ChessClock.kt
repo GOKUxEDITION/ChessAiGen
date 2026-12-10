@@ -107,9 +107,10 @@ class ChessClock(
         // nanoTime is monotonic; defensively ignore a negative delta from a broken test clock.
         val nonNegativeDelta = delta.coerceAtLeast(0L)
         val priorRemainder = if (side == ClockSide.WHITE) whiteSubMillisNanos else blackSubMillisNanos
-        val accumulated = nonNegativeDelta + priorRemainder
-        val elapsed = elapsedMillis(accumulated)
-        val remainder = accumulated % 1_000_000L
+        // Split before adding so even an extreme injected delta cannot overflow Long.
+        val elapsed = nonNegativeDelta / 1_000_000L +
+            (nonNegativeDelta % 1_000_000L + priorRemainder) / 1_000_000L
+        val remainder = (nonNegativeDelta % 1_000_000L + priorRemainder) % 1_000_000L
         if (side == ClockSide.WHITE) {
             whiteSubMillisNanos = remainder
             whiteRemaining = (whiteRemaining - elapsed).coerceAtLeast(0)
