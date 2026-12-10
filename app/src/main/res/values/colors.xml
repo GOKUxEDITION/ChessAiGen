@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="colorPrimary">#C07820</color>
+    <color name="colorPrimaryDark">#8B5A10</color>
+    <color name="colorAccent">#E8A030</color>
+    <color name="bg_beige">#FFF5EDD8</color>
+    <color name="coin_badge_bg">#FFF3D6</color>
+    <color name="felt_deep">#0A2E26</color>
+    <color name="felt_mid">#0D3F34</color>
+    <color name="felt_light">#155447</color>
+    <color name="felt_gold">#F6C948</color>
+    <color name="felt_gold_dark">#C68F1F</color>
+    <color name="felt_cream">#F4ECD8</color>
+    <color name="felt_stroke_soft">#33F6C948</color>
+    <color name="felt_card_unselected">#0D3527</color>
+</resources>
