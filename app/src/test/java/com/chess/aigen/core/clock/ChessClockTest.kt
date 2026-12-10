@@ -48,6 +48,28 @@ class ChessClockTest {
     }
 
     @Test
+    fun completingMoveDoesNotResampleAndDiscardTimeBetweenPlayers() {
+        var now = 0L
+        var clockReads = 0
+        val clock = ChessClock(TimeControl.BLITZ_3_2) {
+            clockReads += 1
+            now
+        }
+
+        clock.start()
+        now += 1_000_000_000L
+        val afterWhiteMove = clock.completeMove()
+
+        assertEquals(2, clockReads) // one read at start, one at move completion
+        assertEquals(181_000L, afterWhiteMove.whiteMillis)
+        assertEquals(ClockSide.BLACK, afterWhiteMove.activeSide)
+
+        now += 1_000_000_000L
+        val afterBlackElapsed = clock.snapshot()
+        assertEquals(179_000L, afterBlackElapsed.blackMillis)
+    }
+
+    @Test
     fun startIsIdempotentWhileRunning() {
         var now = 0L
         val clock = ChessClock(TimeControl.BULLET_1_0) { now }
