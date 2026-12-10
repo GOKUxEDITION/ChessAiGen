@@ -57,7 +57,9 @@ class ChessClock(
         if (mover == ClockSide.WHITE) whiteRemaining += control.incrementMillis
         else blackRemaining += control.incrementMillis
         active = if (mover == ClockSide.WHITE) ClockSide.BLACK else ClockSide.WHITE
-        lastStartedAt = nowNanos()
+        // consumeElapsedLocked() already sampled the monotonic clock and committed
+        // lastStartedAt. Re-sampling here would silently discard the interval between
+        // the two samples from the next player's clock.
         return snapshotLocked()
     }
 
