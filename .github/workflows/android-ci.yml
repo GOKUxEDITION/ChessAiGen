@@ -20,8 +20,12 @@ concurrency:
 jobs:
   verify:
     name: Unit tests and debug APK
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
+
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
 
     steps:
       - name: Checkout repository
@@ -36,19 +40,52 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v4
-        with:
-          packages: ''
-
-      - name: Install Android SDK packages
+      # GitHub-hosted Ubuntu images already contain the Android SDK.
+      # Discover the installed command-line tools instead of invoking a
+      # setup action that attempts to install the removed legacy "tools" package.
+      - name: Locate Android SDK command-line tools
+        id: android_sdk
+        shell: bash
         run: |
-          sdkmanager --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
-          yes | sdkmanager --licenses
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME}}"
+          if [[ ! -d "$SDK_ROOT" ]]; then
+            echo "::error::Android SDK directory not found: $SDK_ROOT"
+            exit 1
+          fi
+
+          SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager 2>/dev/null | sort -V | tail -n 1)"
+          if [[ -z "$SDKMANAGER" || ! -x "$SDKMANAGER" ]]; then
+            echo "::error::sdkmanager was not found under $SDK_ROOT/cmdline-tools"
+            find "$SDK_ROOT" -maxdepth 4 -type f -name sdkmanager -print || true
+            exit 1
+          fi
+
+          SDKMANAGER_DIR="$(dirname "$SDKMANAGER")"
+          echo "$SDKMANAGER_DIR" >> "$GITHUB_PATH"
+          echo "sdkmanager=$SDKMANAGER" >> "$GITHUB_OUTPUT"
+          echo "Using SDK root: $SDK_ROOT"
+          "$SDKMANAGER" --version
+
+      - name: Install required Android SDK packages
+        id: install_sdk
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmanager --sdk_root="$ANDROID_SDK_ROOT" \
+            "platform-tools" \
+            "platforms;android-35" \
+            "build-tools;35.0.0"
+          yes | sdkmanager --sdk_root="$ANDROID_SDK_ROOT" --licenses
+          sdkmanager --sdk_root="$ANDROID_SDK_ROOT" --list_installed
 
       - name: Verify Gradle wrapper
+        id: wrapper
+        shell: bash
         run: |
+          set -euo pipefail
           test -f gradle/wrapper/gradle-wrapper.jar
+          test -x ./gradlew
           ./gradlew --version
 
       - name: Run unit tests
@@ -58,7 +95,7 @@ jobs:
 
       - name: Build debug APK
         id: debug_build
-        if: always()
+        if: always() && steps.install_sdk.outcome == 'success' && steps.wrapper.outcome == 'success'
         continue-on-error: true
         run: ./gradlew assembleDebug --no-daemon --stacktrace
 
@@ -67,7 +104,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: chess-aigen-test-reports
-          path: app/build/reports/tests/
+          path: |
+            app/build/reports/tests/
+            app/build/test-results/
           if-no-files-found: ignore
           retention-days: 14
 
@@ -80,14 +119,22 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
-      - name: Fail workflow if tests or build failed
+      - name: Enforce CI result
         if: always()
+        shell: bash
+        env:
+          SDK_OUTCOME: ${{ steps.install_sdk.outcome }}
+          WRAPPER_OUTCOME: ${{ steps.wrapper.outcome }}
+          TEST_OUTCOME: ${{ steps.unit_tests.outcome }}
+          BUILD_OUTCOME: ${{ steps.debug_build.outcome }}
         run: |
-          if [ "${{ steps.unit_tests.outcome }}" != "success" ]; then
-            echo "Unit tests failed."
-            exit 1
-          fi
-          if [ "${{ steps.debug_build.outcome }}" != "success" ]; then
-            echo "Debug APK build failed."
-            exit 1
-          fi
+          set -euo pipefail
+          failed=0
+          for check in SDK_OUTCOME WRAPPER_OUTCOME TEST_OUTCOME BUILD_OUTCOME; do
+            value="${!check}"
+            echo "$check: $value"
+            if [[ "$value" != "success" ]]; then
+              failed=1
+            fi
+          done
+          exit "$failed"
