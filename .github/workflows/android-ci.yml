@@ -76,7 +76,17 @@ jobs:
             "platform-tools" \
             "platforms;android-35" \
             "build-tools;35.0.0"
+          # sdkmanager exits after reading all answers; the producer (yes) can
+          # receive SIGPIPE. Do not let pipefail mistake that expected SIGPIPE
+          # for an SDK license failure. Check sdkmanager's own exit status.
+          set +o pipefail
           yes | sdkmanager --sdk_root="$ANDROID_SDK_ROOT" --licenses
+          sdkmanager_status="${PIPESTATUS[1]}"
+          set -o pipefail
+          if [[ "$sdkmanager_status" -ne 0 ]]; then
+            echo "::error::sdkmanager license acceptance failed (exit $sdkmanager_status)"
+            exit "$sdkmanager_status"
+          fi
           sdkmanager --sdk_root="$ANDROID_SDK_ROOT" --list_installed
 
       - name: Verify Gradle wrapper
