@@ -1,10 +1,11 @@
 name: Android CI
 
 on:
+  # Feature branches are verified by their pull_request event below.
+  # Only direct pushes to main need the push trigger, avoiding duplicate CI.
   push:
     branches:
       - main
-      - "chess-master-pro-x/**"
   pull_request:
     branches:
       - main
