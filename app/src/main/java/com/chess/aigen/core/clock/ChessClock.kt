@@ -35,6 +35,9 @@ class ChessClock(
     private var running = false
     private var flagged: ClockSide? = null
     private var lastStartedAt = 0L
+    // Preserve sub-millisecond fractions across frequent UI snapshots.
+    private var whiteSubMillisNanos = 0L
+    private var blackSubMillisNanos = 0L
 
     @Synchronized
     fun start(firstToMove: ClockSide = ClockSide.WHITE) {
@@ -99,10 +102,21 @@ class ChessClock(
         // Read the monotonic source exactly once. Taking a second reading to
         // reset the baseline would drop the time between the two samples.
         val now = nowNanos()
-        val elapsed = elapsedMillis(now - lastStartedAt)
+        val delta = now - lastStartedAt
         lastStartedAt = now
-        if (side == ClockSide.WHITE) whiteRemaining = (whiteRemaining - elapsed).coerceAtLeast(0)
-        else blackRemaining = (blackRemaining - elapsed).coerceAtLeast(0)
+        // nanoTime is monotonic; defensively ignore a negative delta from a broken test clock.
+        val nonNegativeDelta = delta.coerceAtLeast(0L)
+        val priorRemainder = if (side == ClockSide.WHITE) whiteSubMillisNanos else blackSubMillisNanos
+        val accumulated = nonNegativeDelta + priorRemainder
+        val elapsed = elapsedMillis(accumulated)
+        val remainder = accumulated % 1_000_000L
+        if (side == ClockSide.WHITE) {
+            whiteSubMillisNanos = remainder
+            whiteRemaining = (whiteRemaining - elapsed).coerceAtLeast(0)
+        } else {
+            blackSubMillisNanos = remainder
+            blackRemaining = (blackRemaining - elapsed).coerceAtLeast(0)
+        }
         if ((if (side == ClockSide.WHITE) whiteRemaining else blackRemaining) == 0L) flagLocked(side)
         return if (side == ClockSide.WHITE) whiteRemaining else blackRemaining
     }
