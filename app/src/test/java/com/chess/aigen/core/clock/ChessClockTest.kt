@@ -48,6 +48,20 @@ class ChessClockTest {
     }
 
     @Test
+    fun frequentSubMillisecondSnapshotsDoNotLoseElapsedTime() {
+        var now = 0L
+        val clock = ChessClock(TimeControl.BULLET_1_0) { now }
+        clock.start()
+
+        repeat(10) {
+            now += 500_000L // 0.5 ms per UI snapshot
+            clock.snapshot()
+        }
+
+        assertEquals(59_995L, clock.snapshot().whiteMillis)
+    }
+
+    @Test
     fun completingMoveDoesNotResampleAndDiscardTimeBetweenPlayers() {
         var now = 0L
         var clockReads = 0
