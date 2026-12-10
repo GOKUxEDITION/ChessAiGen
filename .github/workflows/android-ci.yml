@@ -15,7 +15,7 @@ permissions:
 
 concurrency:
   # Use the head branch for PRs and pushes so duplicate events share one run.
-  group: android-ci-${{ github.workflow }}-${{ github.head_ref || github.ref }}
+  group: android-ci-${{ github.workflow }}-${{ github.event.pull_request.head.ref || github.ref_name }}
   cancel-in-progress: true
 
 jobs:
