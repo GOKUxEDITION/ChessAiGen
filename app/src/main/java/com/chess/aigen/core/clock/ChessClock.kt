@@ -87,14 +87,8 @@ class ChessClock(
 
     @Synchronized
     fun snapshot(): ClockSnapshot {
-        if (running && active != null && flagged == null) {
-            val elapsed = elapsedMillis(nowNanos() - lastStartedAt)
-            val side = active!!
-            val liveWhite = if (side == ClockSide.WHITE) (whiteRemaining - elapsed).coerceAtLeast(0) else whiteRemaining
-            val liveBlack = if (side == ClockSide.BLACK) (blackRemaining - elapsed).coerceAtLeast(0) else blackRemaining
-            if (liveWhite == 0L && side == ClockSide.WHITE) flagLocked(side)
-            if (liveBlack == 0L && side == ClockSide.BLACK) flagLocked(side)
-        }
+        // Commit elapsed time on each read so the returned snapshot is the actual live value.
+        if (running && active != null && flagged == null) consumeElapsedLocked()
         return snapshotLocked()
     }
 
