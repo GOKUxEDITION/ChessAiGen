@@ -19,8 +19,8 @@ The `main` branch already contains the Android application source tree: Gradle p
 - Removed the custom `PartCrashHandler` implementation that repeatedly intercepted `Looper.loop()`; retained the standard uncaught-exception logger.
 - Added legacy Java Perft and search-snapshot characterization tests.
 - Added root ignore rules for generated output, archives, and signing secrets.
-- Added Sprint 0 changelog and a SHA-256 manifest for the changed files.
-- Added `.github/workflows/android-ci.yml`: the hosted runner provisions JDK 17, Android SDK 35, and Gradle 8.6, generates the missing wrapper JAR in the runner workspace, runs unit tests and `assembleDebug`, then uploads the APK if successful.
+- Added Sprint 0 changelog and SHA-256 manifests for the changed files and full source snapshot.
+- Added `.github/workflows/android-ci.yml`. CI provisions JDK 17, Android SDK 35 and Gradle 8.6, generates the missing wrapper JAR in the runner workspace, then runs unit tests and builds a debug APK. JUnit XML reports and APK are uploaded as build artifacts.
 
 ## Verification evidence
 
@@ -33,12 +33,13 @@ The `main` branch already contains the Android application source tree: Gradle p
 | Initial-position Perft depth 4 | 197,281 / 197,281 — PASS |
 | Initial-position Perft depth 5 | 4,865,609 / 4,865,609 — PASS |
 | Search snapshot isolation harness | PASS |
-| `./gradlew testDebugUnitTest --tests "com.chess.aigen.engine.*"` in this sandbox | BLOCKED: `gradle-wrapper.jar` is absent; `GradleWrapperMain` cannot be loaded |
-| GitHub Actions Android CI | Workflow added; run result pending |
-| Android Gradle sync / APK build in this sandbox | NOT VERIFIED |
+| GitHub Actions run `49111154091` | **SUCCESS** |
+| `:app:testDebugUnitTest` on GitHub Actions | **SUCCESS** |
+| `:app:assembleDebug` on GitHub Actions | **SUCCESS** |
+| Debug APK artifact | Uploaded; 12,827,996-byte APK inside artifact ZIP |
 | Physical Android device test | NOT PERFORMED |
 
-The Perft results above are direct tests of the preserved Java engine, not Kotlin engine tests. The JUnit task has not been executed.
+The Perft values above are tests of the preserved Java engine. The passing Gradle unit-test task does not prove Kotlin-engine parity. The CI run used `clean testDebugUnitTest assembleDebug`; it did not run the requested filtered Kotlin engine suite because those Kotlin test classes are not yet implemented in this branch.
 
 ## Sprint 1 / Sprint 2 gate
 
@@ -50,4 +51,4 @@ The Kotlin bitboard engine and the three requested Kotlin JUnit suites (`KotlinE
 - Pull request #2 created against `main`.
 - PR remains OPEN and UNMERGED for review.
 - The original `main` branch has not been force-pushed or overwritten.
-- No release tag or APK artifact was published.
+- No release tag was published.
