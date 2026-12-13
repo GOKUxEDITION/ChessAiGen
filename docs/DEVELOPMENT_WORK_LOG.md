@@ -20,6 +20,7 @@ The `main` branch already contains the Android application source tree: Gradle p
 - Added legacy Java Perft and search-snapshot characterization tests.
 - Added root ignore rules for generated output, archives, and signing secrets.
 - Added Sprint 0 changelog and a SHA-256 manifest for the changed files.
+- Added `.github/workflows/android-ci.yml`: the hosted runner provisions JDK 17, Android SDK 35, and Gradle 8.6, generates the missing wrapper JAR in the runner workspace, runs unit tests and `assembleDebug`, then uploads the APK if successful.
 
 ## Verification evidence
 
@@ -32,8 +33,9 @@ The `main` branch already contains the Android application source tree: Gradle p
 | Initial-position Perft depth 4 | 197,281 / 197,281 — PASS |
 | Initial-position Perft depth 5 | 4,865,609 / 4,865,609 — PASS |
 | Search snapshot isolation harness | PASS |
-| `./gradlew testDebugUnitTest --tests "com.chess.aigen.engine.*"` | BLOCKED: `gradle-wrapper.jar` is absent; `GradleWrapperMain` cannot be loaded |
-| Android Gradle sync / APK build | NOT VERIFIED |
+| `./gradlew testDebugUnitTest --tests "com.chess.aigen.engine.*"` in this sandbox | BLOCKED: `gradle-wrapper.jar` is absent; `GradleWrapperMain` cannot be loaded |
+| GitHub Actions Android CI | Workflow added; run result pending |
+| Android Gradle sync / APK build in this sandbox | NOT VERIFIED |
 | Physical Android device test | NOT PERFORMED |
 
 The Perft results above are direct tests of the preserved Java engine, not Kotlin engine tests. The JUnit task has not been executed.
