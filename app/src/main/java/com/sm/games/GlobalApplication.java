@@ -44,7 +44,8 @@ public class GlobalApplication extends Application {
     @Override
     public void onCreate() {
         super.onCreate();
-        // Preserve the platform main Looper; use only the standard uncaught-exception logger.
+        // Keep the platform's normal main-thread Looper behavior. Only install the
+        // standard uncaught-exception logger; never wrap Looper.loop() in a retry loop.
         CrashHandler.getInstance().registerGlobal(this);
     }
 
