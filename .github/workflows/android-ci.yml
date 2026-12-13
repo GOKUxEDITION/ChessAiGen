@@ -4,9 +4,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches:
-      - main
-      - 'sprint-0/**'
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -47,6 +45,15 @@ jobs:
 
       - name: Run unit tests and build debug APK
         run: ./gradlew --no-daemon clean testDebugUnitTest assembleDebug
+
+      - name: Upload JUnit test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ChessAiGen-junit-reports
+          path: app/build/test-results/testDebugUnitTest/
+          if-no-files-found: warn
+          retention-days: 14
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
