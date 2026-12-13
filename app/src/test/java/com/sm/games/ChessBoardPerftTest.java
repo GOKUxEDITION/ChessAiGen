@@ -14,11 +14,8 @@ public class ChessBoardPerftTest {
         long nodes = 0L;
         for (ChessMove move : moves) {
             board.makeMove(move);
-            try {
-                nodes += perft(board, depth - 1);
-            } finally {
-                board.unmakeMove();
-            }
+            try { nodes += perft(board, depth - 1); }
+            finally { board.unmakeMove(); }
         }
         return nodes;
     }
@@ -39,6 +36,6 @@ public class ChessBoardPerftTest {
         assertNotSame(uiBoard, searchBoard);
         searchBoard.makeMove(searchBoard.generateLegalMoves(searchBoard.currentColor()).get(0));
         assertEquals(1, uiBoard.currentColor());
-        assertEquals(20, uiBoard.generateLegalMoves(uiBoard.currentColor()).size());
+        assertEquals(20, uiBoard.generateLegalMoves(1).size());
     }
 }
