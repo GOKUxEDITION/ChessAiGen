@@ -469,7 +469,7 @@ public class ChessBoardView extends View {
         ai.findBestMoveAsync(searchBoard, color, true, new ChessAI.AICallback() {
             @Override
             public void onMoveChosen(ChessMove move) {
-                if (sourceBoard != board) return; // Restart হলে stale search result বাতিল
+                if (sourceBoard != board) return; // Restart হলে stale hint result বাতিল
                 inputLocked = false;
                 if (move != null) {
                     hintFrom = move.from;
