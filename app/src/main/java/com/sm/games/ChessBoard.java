@@ -36,6 +36,26 @@ public class ChessBoard {
 
     private final List<UndoState> history = new ArrayList<UndoState>();
 
+    /**
+     * Creates an isolated position snapshot for background search. The search copy owns
+     * its own undo history; the UI board is never mutated by AI search.
+     */
+    public ChessBoard copyForSearch() {
+        ChessBoard copy = new ChessBoard();
+        System.arraycopy(this.sq, 0, copy.sq, 0, this.sq.length);
+        copy.whiteToMove = this.whiteToMove;
+        copy.wKingMoved = this.wKingMoved;
+        copy.bKingMoved = this.bKingMoved;
+        copy.wRookAMoved = this.wRookAMoved;
+        copy.wRookHMoved = this.wRookHMoved;
+        copy.bRookAMoved = this.bRookAMoved;
+        copy.bRookHMoved = this.bRookHMoved;
+        copy.enPassantSquare = this.enPassantSquare;
+        copy.lastFrom = this.lastFrom;
+        copy.lastTo = this.lastTo;
+        return copy;
+    }
+
     public void setupInitial() {
         for (int i = 0; i < 64; i++) sq[i] = EMPTY;
         int[] backRankB = {-ROOK, -KNIGHT, -BISHOP, -QUEEN, -KING, -BISHOP, -KNIGHT, -ROOK};
