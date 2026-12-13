@@ -1,1 +1,19 @@
-/build
+# Gradle / Android build outputs
+.gradle/
+build/
+**/build/
+local.properties
+.idea/
+*.iml
+
+# Packaged archives and generated binaries
+*.zip
+*.apk
+*.aab
+*.aar
+
+# Local secrets / signing material
+*.jks
+*.keystore
+keystore.properties
+local-secrets.properties

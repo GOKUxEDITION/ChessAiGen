@@ -80,6 +80,7 @@ public class ChessBoardView extends View {
     private final Paint frameEdgePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint frameShadowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint labelPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint captureRingPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
     public ChessBoardView(Context context) { super(context); init(); }
     public ChessBoardView(Context context, AttributeSet attrs) { super(context, attrs); init(); }
@@ -93,6 +94,9 @@ public class ChessBoardView extends View {
         dotPaint.setStyle(Paint.Style.FILL);
         checkPaint.setColor(0x99E2543A);
         hintPaint.setColor(0xFFF6C948);
+        captureRingPaint.setStyle(Paint.Style.STROKE);
+        captureRingPaint.setStrokeWidth(5f);
+        captureRingPaint.setColor(0x99E2543A);
         hintPaint.setStyle(Paint.Style.STROKE);
         hintPaint.setStrokeWidth(6f);
 
@@ -305,11 +309,7 @@ public class ChessBoardView extends View {
             if (capture) {
                 RectF rect = new RectF(boardMargin + c * cellSize + 4, boardMargin + r * cellSize + 4,
                         boardMargin + (c + 1) * cellSize - 4, boardMargin + (r + 1) * cellSize - 4);
-                Paint ring = new Paint(Paint.ANTI_ALIAS_FLAG);
-                ring.setStyle(Paint.Style.STROKE);
-                ring.setStrokeWidth(5f);
-                ring.setColor(0x99E2543A);
-                canvas.drawRoundRect(rect, 10, 10, ring);
+                canvas.drawRoundRect(rect, 10, 10, captureRingPaint);
             } else {
                 canvas.drawCircle(cx, cy, cellSize * 0.14f, dotPaint);
             }
@@ -440,12 +440,13 @@ public class ChessBoardView extends View {
 
     private void triggerAiMove() {
         inputLocked = true;
-        final ChessBoard searchBoard = board;
+        final ChessBoard sourceBoard = board;
+        final ChessBoard searchBoard = sourceBoard.copyForSearch();
         final int aiColor = searchBoard.currentColor();
         ai.findBestMoveAsync(searchBoard, aiColor, new ChessAI.AICallback() {
             @Override
             public void onMoveChosen(ChessMove move) {
-                if (searchBoard != board) return; // এর মধ্যে Restart হয়ে গেলে পুরনো ফলাফল বাতিল
+                if (sourceBoard != board) return; // Restart হলে stale search result বাতিল
                 inputLocked = false;
                 if (move == null) { checkEndOrContinue(); return; }
                 board.makeMove(move);
@@ -459,7 +460,8 @@ public class ChessBoardView extends View {
     /** হিন্ট বাটনের জন্য — বর্তমান side-to-move-এর সেরা চাল সংক্ষেপে হাইলাইট করে দেখায়। */
     public void showHintForCurrentSide() {
         if (board == null || inputLocked) return;
-        final ChessBoard searchBoard = board;
+        final ChessBoard sourceBoard = board;
+        final ChessBoard searchBoard = sourceBoard.copyForSearch();
         final int color = searchBoard.currentColor();
         inputLocked = true;
         // strict=true: হিন্ট সবসময় প্রকৃত সেরা চাল দেখাবে, EASY/MEDIUM লেভেলের
@@ -467,7 +469,7 @@ public class ChessBoardView extends View {
         ai.findBestMoveAsync(searchBoard, color, true, new ChessAI.AICallback() {
             @Override
             public void onMoveChosen(ChessMove move) {
-                if (searchBoard != board) return; // এর মধ্যে Restart হয়ে গেলে পুরনো ফলাফল বাতিল
+                if (sourceBoard != board) return; // Restart হলে stale hint result বাতিল
                 inputLocked = false;
                 if (move != null) {
                     hintFrom = move.from;
